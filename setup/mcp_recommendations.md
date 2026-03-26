@@ -12,42 +12,93 @@ You configure MCP servers in your Claude Code settings. Once connected, Claude c
 
 ---
 
-## Recommended MCP Servers
+## Google Calendar MCP — Step-by-Step Setup
 
-### 1. Google Calendar (Start Here)
+### What this gives you
+Once connected, Claude can read your calendar, create events, set reminders, and spot conflicts — without you having to type out your schedule.
 
-**Why:** Biggest single improvement. Claude reads your schedule, spots conflicts, and helps you plan without manual input.
+### Step 1: Get Google API Credentials
 
-**Server:** `@anthropic/google-calendar-mcp` or community alternatives
+1. Go to [console.cloud.google.com](https://console.cloud.google.com/)
+2. Click **Select a project** (top bar) → **New Project**
+3. Name it "Personal Assistant" → **Create**
+4. Make sure your new project is selected in the top bar
+5. In the search bar, type **Google Calendar API** → click it → click **Enable**
+6. Go to **APIs & Services** → **Credentials** (left sidebar)
+7. Click **+ Create Credentials** → **OAuth 2.0 Client ID**
+8. If prompted for consent screen: choose **External**, fill in app name ("Personal Assistant"), your email, and save
+9. Back on Create Credentials: Application type → **Desktop app** → name it anything → **Create**
+10. Copy your **Client ID** and **Client Secret** — you need these next
 
-**Setup:**
-1. Install the MCP server package
-2. Authenticate with your Google account
-3. Add the server to your Claude Code MCP config
-4. Claude can now read events, create events, and check availability
+### Step 2: Add Credentials to Your Config
 
-**Config example** (in `~/.claude/settings.json` or project `.mcp.json`):
+The file `.mcp.json` already exists in your repo root. Open it and replace the placeholder values:
+
+**File:** `/home/user/Personal-Assistant/.mcp.json`
 ```json
 {
   "mcpServers": {
     "google-calendar": {
       "command": "npx",
-      "args": ["@anthropic/google-calendar-mcp"],
+      "args": ["-y", "@anthropic/google-calendar-mcp"],
       "env": {
-        "GOOGLE_CLIENT_ID": "your-client-id",
-        "GOOGLE_CLIENT_SECRET": "your-client-secret"
+        "GOOGLE_CLIENT_ID": "PASTE_YOUR_CLIENT_ID_HERE",
+        "GOOGLE_CLIENT_SECRET": "PASTE_YOUR_CLIENT_SECRET_HERE"
       }
     }
   }
 }
 ```
 
-**What Claude can do with this:**
-- Read your upcoming events
+Replace `PASTE_YOUR_CLIENT_ID_HERE` and `PASTE_YOUR_CLIENT_SECRET_HERE` with the values from Step 1.
+
+**Security note:** Do NOT commit this file with real credentials. Add `.mcp.json` to your `.gitignore`, or use environment variables instead:
+```json
+{
+  "env": {
+    "GOOGLE_CLIENT_ID": "${GOOGLE_CLIENT_ID}",
+    "GOOGLE_CLIENT_SECRET": "${GOOGLE_CLIENT_SECRET}"
+  }
+}
+```
+Then set those variables in your shell profile (`~/.bashrc` or `~/.zshrc`).
+
+### Step 3: Authenticate
+
+1. Restart Claude Code (close and reopen your session)
+2. The MCP server will prompt you to authenticate via your browser
+3. Sign in with your Google account and approve calendar access
+4. You're connected
+
+### Step 4: Verify
+
+In your Claude Code session, type:
+```
+/mcp
+```
+You should see `google-calendar` listed as connected.
+
+Then test it by asking: *"What's on my calendar this week?"*
+
+### Alternative: Add via CLI command
+
+If you prefer the command line instead of editing the file:
+```bash
+claude mcp add --transport stdio google-calendar \
+  --scope user \
+  --env GOOGLE_CLIENT_ID=your-client-id \
+  --env GOOGLE_CLIENT_SECRET=your-client-secret \
+  -- npx -y @anthropic/google-calendar-mcp
+```
+
+Using `--scope user` stores the config in `~/.claude.json` (available across all projects, not committed to git).
+
+### What Claude can do once connected
+- Read your upcoming events directly
 - Check for conflicts before suggesting plans
-- Create new calendar events
+- Create new calendar events with reminders
 - Move or reschedule events
-- Set event reminders
+- Spot double-bookings and overloaded days automatically
 
 ---
 
